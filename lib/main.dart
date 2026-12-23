@@ -1,0 +1,776 @@
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'screens/explore_items_screen.dart';
+import 'screens/report_item_screen.dart';
+import 'screens/auth_gate.dart';
+import 'screens/my_reports_screen.dart';
+import 'screens/received_claims_screen.dart';
+import 'screens/notifications_screen.dart';
+import 'screens/my_claims_screen.dart';
+import 'screens/profile_screen.dart';
+
+import 'services/supabase_service.dart';
+import 'services/auth_service.dart';
+import 'services/hive_service.dart';
+
+import '../theme/app_theme.dart';
+
+import 'widgets/animations.dart';
+import 'widgets/mascot.dart';
+import 'widgets/sky_background.dart';
+import 'widgets/notification_bell.dart';
+
+late ThemeController appThemeController;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Hive Local Database
+  await HiveService.init();
+
+  // Initialize Supabase Backend
+  await SupabaseService.initialize();
+
+  // Initialize Theme Preferences
+  appThemeController = await ThemeController.create();
+
+  runApp(const FindItApp());
+}
+
+// =====================================================
+// THEME CONTROLLER
+// =====================================================
+
+class ThemeController extends ChangeNotifier {
+  bool isDarkMode = false;
+
+  final SharedPreferences preferences;
+
+  ThemeController._(this.preferences) {
+    isDarkMode = preferences.getBool('isDarkMode') ?? false;
+  }
+
+  static Future<ThemeController> create() async {
+    final preferences = await SharedPreferences.getInstance();
+    return ThemeController._(preferences);
+  }
+
+  Future<void> toggleTheme() async {
+    isDarkMode = !isDarkMode;
+    notifyListeners();
+    await preferences.setBool('isDarkMode', isDarkMode);
+  }
+}
+
+// =====================================================
+// MAIN APPLICATION
+// =====================================================
+
+class FindItApp extends StatelessWidget {
+  const FindItApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: appThemeController,
+      builder: (context, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'FindIT',
+
+          themeMode: appThemeController.isDarkMode
+              ? ThemeMode.dark
+              : ThemeMode.light,
+
+          theme: AppTheme.light(),
+
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: AppColors.blue,
+              brightness: Brightness.dark,
+            ),
+            scaffoldBackgroundColor: const Color(0xFF10182C),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFF18233B),
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+          ),
+
+          builder: (context, child) {
+            return SkyBackground(
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+
+          home: const AuthGate(),
+        );
+      },
+    );
+  }
+}
+
+// =====================================================
+// FINDIT HOME
+// =====================================================
+
+class FindItHome extends StatefulWidget {
+  const FindItHome({super.key});
+
+  @override
+  State<FindItHome> createState() => _FindItHomeState();
+}
+
+class _FindItHomeState extends State<FindItHome> {
+  int selectedIndex = 0;
+
+  final TextEditingController searchController =
+      TextEditingController();
+
+  static const Color primary = AppColors.blue;
+  static const Color navy = AppColors.navy;
+  static const Color softText = AppColors.textSoft;
+
+  final List<String> titles = [
+    'FindIT',
+    'Explore Items',
+    'My Reports',
+    'My Profile',
+  ];
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openReceivedClaims() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ReceivedClaimsScreen(),
+      ),
+    );
+  }
+
+  Future<void> _openMyClaims() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const MyClaimsScreen(),
+      ),
+    );
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const NotificationsScreen(),
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    try {
+      await AuthService.logout();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Logout failed: $e')),
+      );
+    }
+  }
+
+  void openReportForm(String type) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReportItemScreen(itemType: type),
+      ),
+    );
+  }
+
+  void _openExplore() {
+    setState(() => selectedIndex = 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = appThemeController.isDarkMode;
+
+    final List<Widget> pages = [
+      buildHomePage(),
+      const ExploreItemsScreen(),
+      const MyReportsScreen(),
+      const ProfileScreen(),
+    ];
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+
+      // APP BAR
+      appBar: AppBar(
+        backgroundColor: Colors.white.withValues(alpha: 0.75),
+        surfaceTintColor: Colors.transparent,
+
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          child: Text(
+            titles[selectedIndex],
+            key: ValueKey(selectedIndex),
+            style: const TextStyle(
+              color: AppColors.navy,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+
+        actions: [
+          IconButton(
+            tooltip: 'Received Claims',
+            onPressed: _openReceivedClaims,
+            icon: const Icon(
+              Icons.fact_check_outlined,
+              color: AppColors.navy,
+            ),
+          ),
+
+          IconButton(
+            tooltip: 'My Claims',
+            onPressed: _openMyClaims,
+            icon: const Icon(
+              Icons.assignment_turned_in_outlined,
+              color: AppColors.navy,
+            ),
+          ),
+
+          NotificationBell(
+            onPressed: _openNotifications,
+          ),
+
+          IconButton(
+            tooltip: isDark
+                ? 'Switch to Light Mode'
+                : 'Switch to Dark Mode',
+            onPressed: appThemeController.toggleTheme,
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              transitionBuilder: (child, animation) {
+                return RotationTransition(
+                  turns: animation,
+                  child: FadeTransition(
+                    opacity: animation,
+                    child: child,
+                  ),
+                );
+              },
+              child: Icon(
+                isDark ? Icons.light_mode : Icons.dark_mode,
+                key: ValueKey(isDark),
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+
+          IconButton(
+            tooltip: 'Logout',
+            onPressed: _logout,
+            icon: const Icon(
+              Icons.logout,
+              color: AppColors.navy,
+            ),
+          ),
+
+          const SizedBox(width: 5),
+        ],
+      ),
+
+      // KEEP EXISTING PAGES ALIVE
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.04, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: IndexedStack(
+          key: ValueKey(selectedIndex),
+          index: selectedIndex,
+          children: pages,
+        ),
+      ),
+
+      // BOTTOM NAVIGATION
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() => selectedIndex = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.explore_outlined),
+            selectedIcon: Icon(Icons.explore),
+            label: 'Explore',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
+            label: 'Reports',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===================================================
+  // HOME PAGE
+  // ===================================================
+
+  Widget buildHomePage() {
+    return SingleChildScrollView(
+      key: const ValueKey('homePage'),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 25),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // WELCOME HERO
+          FadeSlideIn(
+            index: 0,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.86),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: Colors.white,
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.navy.withValues(alpha: 0.07),
+                    blurRadius: 20,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Hello, Welcome! 👋',
+                          style: TextStyle(
+                            color: AppColors.textSoft,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        const Text(
+                          'FindIT',
+                          style: TextStyle(
+                            color: AppColors.navy,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        const Text(
+                          'Lost something? Found something? '
+                          'Let us connect.',
+                          style: TextStyle(
+                            color: AppColors.textSoft,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  const FindItMascot(
+                    size: 100,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // SEARCH
+          FadeSlideIn(
+            index: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.navy.withValues(alpha: 0.06),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: TextField(
+                controller: searchController,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _openExplore(),
+                decoration: InputDecoration(
+                  hintText: 'Search lost and found items...',
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.blue,
+                  ),
+                  suffixIcon: IconButton(
+                    onPressed: _openExplore,
+                    icon: const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppColors.blue,
+                    ),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 30),
+
+          // ACTION SECTION
+          const FadeSlideIn(
+            index: 2,
+            child: Text(
+              'What would you like to do?',
+              style: TextStyle(
+                color: AppColors.navy,
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          Row(
+            children: [
+              Expanded(
+                child: PressScale(
+                  child: actionButton(
+                    title: 'I Lost',
+                    subtitle: 'Find my item',
+                    icon: Icons.search_rounded,
+                    color: AppColors.blue,
+                    onTap: () => openReportForm('lost'),
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: 14),
+
+              Expanded(
+                child: PressScale(
+                  child: actionButton(
+                    title: 'I Found',
+                    subtitle: 'Report an item',
+                    icon: Icons.add_a_photo_outlined,
+                    color: const Color(0xFF159B78),
+                    onTap: () => openReportForm('found'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 30),
+
+          // EXPLORE SECTION
+          FadeSlideIn(
+            index: 3,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Explore Items',
+                  style: TextStyle(
+                    color: AppColors.navy,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+
+                TextButton(
+                  onPressed: _openExplore,
+                  child: const Text('View All'),
+                ),
+              ],
+            ),
+          ),
+
+          PressScale(
+            child: infoCard(
+              Icons.explore_outlined,
+              'Browse Lost & Found Items',
+              'Explore reports submitted by other users.',
+              onTap: _openExplore,
+            ),
+          ),
+
+          PressScale(
+            child: infoCard(
+              Icons.assignment_outlined,
+              'My Reports',
+              'View and manage your submitted reports.',
+              onTap: () => setState(() => selectedIndex = 2),
+            ),
+          ),
+
+          PressScale(
+            child: infoCard(
+              Icons.notifications_active_outlined,
+              'Notifications',
+              'Stay updated about claims and possible matches.',
+              onTap: _openNotifications,
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // HOW FINDIT WORKS
+          const FadeSlideIn(
+            index: 4,
+            child: Text(
+              'How FindIT Works',
+              style: TextStyle(
+                color: AppColors.navy,
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          infoCard(
+            Icons.camera_alt_outlined,
+            'Upload a photo',
+            'Take a picture or select one from your gallery.',
+          ),
+
+          infoCard(
+            Icons.auto_awesome,
+            'Find possible matches',
+            'FindIT suggests similar lost and found items.',
+          ),
+
+          infoCard(
+            Icons.handshake_outlined,
+            'Get your item back',
+            'Connect with the finder and verify ownership.',
+          ),
+
+          const SizedBox(height: 15),
+        ],
+      ),
+    );
+  }
+
+  // ===================================================
+  // LOST / FOUND ACTION BUTTON
+  // ===================================================
+
+  Widget actionButton({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(17),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                icon,
+                color: Colors.white,
+                size: 34,
+              ),
+
+              const SizedBox(height: 18),
+
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+
+              const SizedBox(height: 5),
+
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===================================================
+  // INFORMATION CARD
+  // ===================================================
+
+  Widget infoCard(
+    IconData icon,
+    String title,
+    String description, {
+    VoidCallback? onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.93),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white,
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.045),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  height: 49,
+                  width: 49,
+                  decoration: BoxDecoration(
+                    color: AppColors.skyBottom,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: AppColors.blue,
+                    size: 26,
+                  ),
+                ),
+
+                const SizedBox(width: 13),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: AppColors.navy,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      Text(
+                        description,
+                        style: const TextStyle(
+                          color: AppColors.textSoft,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (onTap != null)
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: AppColors.blue,
+                    size: 15,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models/claim_model.dart';
 import '../services/claim_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/claim_communication_actions.dart';
 
 class ReceivedClaimsScreen extends StatefulWidget {
   const ReceivedClaimsScreen({super.key});
@@ -85,8 +88,7 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  approve ? const Color(0xFF3157D5) : Colors.red,
+              backgroundColor: approve ? context.findItAccent : Colors.red,
               foregroundColor: Colors.white,
             ),
             child: Text(approve ? 'Approve' : 'Reject'),
@@ -99,8 +101,11 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
     }
   }
 
-  Widget _buildClaimCard(Map<String, dynamic> data) {
-    final claim = data['claim'];
+  Widget _buildClaimCard(
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
+    final ClaimModel claim = data['claim'];
     final String itemTitle = data['item_title'] ?? 'Unknown item';
     final String status = claim.status;
     final String claimId = claim.id?.toString() ?? '';
@@ -116,7 +121,7 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.findItSurface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -131,9 +136,9 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.inventory_2_outlined,
-                color: Color(0xFF3157D5),
+                color: context.findItAccent,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -166,26 +171,40 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Claimant verification details',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: context.findItText,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             claim.verificationDetails,
-            style: const TextStyle(color: Colors.black87, height: 1.5),
+            style: TextStyle(color: context.findItText, height: 1.5),
           ),
           const SizedBox(height: 12),
           Text(
             'Claimant ID: ${claim.claimantId}',
-            style: const TextStyle(color: Colors.grey, fontSize: 11),
+            style: TextStyle(
+              color: context.findItTextSoft,
+              fontSize: 11,
+            ),
           ),
           if (claim.createdAt != null) ...[
             const SizedBox(height: 8),
             Text(
               'Submitted: ${claim.createdAt!.toLocal().toString().split('.').first}',
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
+              style: TextStyle(
+                color: context.findItTextSoft,
+                fontSize: 12,
+              ),
             ),
+          ],
+          if (status == 'approved' && claimId.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            ClaimCommunicationActions(claimId: claimId),
           ],
           if (status == 'pending') ...[
             const SizedBox(height: 18),
@@ -217,7 +236,7 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
                               itemTitle: itemTitle,
                             ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3157D5),
+                      backgroundColor: context.findItAccent,
                       foregroundColor: Colors.white,
                     ),
                     child: processing
@@ -243,11 +262,11 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('Received Claims'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF24345C),
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItText,
         elevation: 0,
         actions: [
           IconButton(
@@ -291,14 +310,21 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
               onRefresh: _refreshClaims,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
+                children: [
                   SizedBox(height: 180),
-                  Icon(Icons.inbox_outlined, size: 65, color: Colors.grey),
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 65,
+                    color: context.findItTextSoft,
+                  ),
                   SizedBox(height: 16),
                   Center(
                     child: Text(
                       'No claims received yet.',
-                      style: TextStyle(color: Colors.grey, fontSize: 16),
+                      style: TextStyle(
+                        color: context.findItTextSoft,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                 ],
@@ -313,7 +339,7 @@ class _ReceivedClaimsScreenState extends State<ReceivedClaimsScreen> {
               padding: const EdgeInsets.all(16),
               itemCount: claims.length,
               itemBuilder: (context, index) =>
-                  _buildClaimCard(claims[index]),
+                  _buildClaimCard(context, claims[index]),
             ),
           );
         },

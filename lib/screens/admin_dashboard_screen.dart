@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/admin_service.dart';
 import 'admin_users_screen.dart';
 import 'admin_items_screen.dart';
@@ -38,7 +39,6 @@ class _AdminDashboardScreenState
     Color color,
   ) {
     return Card(
-      color: Colors.white,
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withValues(alpha: 0.12),
@@ -60,9 +60,13 @@ class _AdminDashboardScreenState
     );
   }
 
-  Widget statCard(String title, int count, IconData icon) {
+  Widget statCard(
+    BuildContext context,
+    String title,
+    int count,
+    IconData icon,
+  ) {
     return Card(
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -72,13 +76,16 @@ class _AdminDashboardScreenState
             const SizedBox(height: 12),
             Text(
               '$count',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF24345C),
+                color: context.findItText,
               ),
             ),
-            Text(title, style: const TextStyle(color: Colors.grey)),
+            Text(
+              title,
+              style: TextStyle(color: context.findItTextSoft),
+            ),
           ],
         ),
       ),
@@ -88,11 +95,11 @@ class _AdminDashboardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF3157D5),
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItText,
         actions: [
           IconButton(
             onPressed: refresh,
@@ -111,18 +118,18 @@ class _AdminDashboardScreenState
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
+            Text(
               'Welcome, Admin! 👋',
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF24345C),
+                color: context.findItText,
               ),
             ),
             const SizedBox(height: 5),
-            const Text(
+            Text(
               'Monitor and manage FindIT.',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: context.findItTextSoft),
             ),
             const SizedBox(height: 22),
             const Text(
@@ -185,7 +192,7 @@ class _AdminDashboardScreenState
                   ),
                   itemBuilder: (_, index) {
                     final v = values[index];
-                    return statCard(v.$1, v.$2, v.$3);
+                    return statCard(context, v.$1, v.$2, v.$3);
                   },
                 );
               },

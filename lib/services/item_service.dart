@@ -1,7 +1,7 @@
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/item_model.dart';
+import '../models/user_display_profile_model.dart';
 
 class ItemService {
   static final SupabaseClient _client = Supabase.instance.client;
@@ -40,9 +40,7 @@ class ItemService {
         .eq('user_id', user.id)
         .order('created_at', ascending: false);
 
-    return (response as List)
-        .map((e) => ItemModel.fromMap(e))
-        .toList();
+    return (response as List).map((e) => ItemModel.fromMap(e)).toList();
   }
 
   // GET ALL ACTIVE REPORTS
@@ -53,8 +51,23 @@ class ItemService {
         .eq('status', 'active')
         .order('created_at', ascending: false);
 
-    return (response as List)
-        .map((e) => ItemModel.fromMap(e))
+    final items = (response as List).map((e) => ItemModel.fromMap(e)).toList();
+    if (items.isEmpty) return items;
+
+    final userIds = items.map((item) => item.userId).toSet().toList();
+    final profileResponse = await _client.rpc(
+      'get_item_display_profiles',
+      params: {'p_user_ids': userIds},
+    );
+    final profiles = List<Map<String, dynamic>>.from(profileResponse as List)
+        .map(UserDisplayProfileModel.fromMap)
+        .fold<Map<String, UserDisplayProfileModel>>(
+          {},
+          (result, profile) => result..[profile.userId] = profile,
+        );
+
+    return items
+        .map((item) => item.copyWith(ownerProfile: profiles[item.userId]))
         .toList();
   }
 
@@ -101,17 +114,17 @@ class ItemService {
 
   // MARK REPORT AS RESOLVED
   // MARK REPORT AS RESOLVED
-static Future<void> resolveItem(String itemId) async {
-  final user = _client.auth.currentUser;
+  static Future<void> resolveItem(String itemId) async {
+    final user = _client.auth.currentUser;
 
-  if (user == null) {
-    throw Exception('Please login first.');
+    if (user == null) {
+      throw Exception('Please login first.');
+    }
+
+    await _client
+        .from('items')
+        .update({'status': 'returned'})
+        .eq('id', itemId)
+        .eq('user_id', user.id);
   }
-
-  await _client
-      .from('items')
-      .update({'status': 'returned'})
-      .eq('id', itemId)
-      .eq('user_id', user.id);
-}
 }

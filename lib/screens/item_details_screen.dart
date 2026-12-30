@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/item_model.dart';
 import '../services/image_upload_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/claim_communication_actions.dart';
 import 'potential_matches_screen.dart';
 import 'claim_item_screen.dart';
 
@@ -60,11 +61,11 @@ class ItemDetailsScreen extends StatelessWidget {
                 child: item.imageUrl == null ||
                         item.imageUrl!.isEmpty
                     ? Container(
-                        color: Colors.white,
-                        child: const Icon(
+                        color: context.findItSurfaceSoft,
+                        child: Icon(
                           Icons.image_not_supported_outlined,
                           size: 70,
-                          color: AppColors.textSoft,
+                          color: context.findItTextSoft,
                         ),
                       )
                     : FutureBuilder<String>(
@@ -81,11 +82,11 @@ class ItemDetailsScreen extends StatelessWidget {
 
                           if (snapshot.hasError ||
                               !snapshot.hasData) {
-                            return const Center(
+                            return Center(
                               child: Icon(
                                 Icons.broken_image_outlined,
                                 size: 60,
-                                color: AppColors.textSoft,
+                                color: context.findItTextSoft,
                               ),
                             );
                           }
@@ -120,7 +121,7 @@ class ItemDetailsScreen extends StatelessWidget {
                     style: GoogleFonts.nunito(
                       fontSize: 25,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.navy,
+                      color: context.findItText,
                     ),
                   ),
                 ),
@@ -132,8 +133,12 @@ class ItemDetailsScreen extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isLost
-                        ? const Color(0xFFFFE5D1)
-                        : const Color(0xFFD8F6E7),
+                        ? (context.isFindItDark
+                              ? const Color(0xFF3A211D)
+                              : const Color(0xFFFFE5D1))
+                        : (context.isFindItDark
+                              ? const Color(0xFF12352C)
+                              : const Color(0xFFD8F6E7)),
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: Text(
@@ -141,8 +146,12 @@ class ItemDetailsScreen extends StatelessWidget {
                     style: GoogleFonts.nunito(
                       fontWeight: FontWeight.w800,
                       color: isLost
-                          ? Colors.deepOrange
-                          : const Color(0xFF16845F),
+                          ? (context.isFindItDark
+                                ? const Color(0xFFFFA27F)
+                                : Colors.deepOrange)
+                          : (context.isFindItDark
+                                ? const Color(0xFF7FE0B5)
+                                : const Color(0xFF16845F)),
                     ),
                   ),
                 ),
@@ -154,18 +163,21 @@ class ItemDetailsScreen extends StatelessWidget {
             // ITEM INFORMATION
 
             _detailRow(
+              context,
               Icons.category_outlined,
               'Category',
               item.category,
             ),
 
             _detailRow(
+              context,
               Icons.location_on_outlined,
               'Location',
               item.location,
             ),
 
             _detailRow(
+              context,
               Icons.calendar_today_outlined,
               'Date',
               '${item.itemDate.day}/'
@@ -174,6 +186,7 @@ class ItemDetailsScreen extends StatelessWidget {
             ),
 
             _detailRow(
+              context,
               Icons.info_outline,
               'Status',
               item.status,
@@ -188,7 +201,7 @@ class ItemDetailsScreen extends StatelessWidget {
               style: GoogleFonts.nunito(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: AppColors.navy,
+                color: context.findItText,
               ),
             ),
 
@@ -198,7 +211,9 @@ class ItemDetailsScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.92),
+                color: context.findItSurface.withValues(
+                  alpha: context.isFindItDark ? 0.98 : 0.92,
+                ),
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Text(
@@ -208,7 +223,7 @@ class ItemDetailsScreen extends StatelessWidget {
                 style: GoogleFonts.nunito(
                   fontSize: 15,
                   height: 1.6,
-                  color: AppColors.textSoft,
+                  color: context.findItTextSoft,
                 ),
               ),
             ),
@@ -271,7 +286,9 @@ class ItemDetailsScreen extends StatelessWidget {
                 ),
                 label: const Text('Claim This Item'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF159B78),
+                  backgroundColor: context.isFindItDark
+                      ? const Color(0xFF168F70)
+                      : const Color(0xFF159B78),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -279,6 +296,11 @@ class ItemDetailsScreen extends StatelessWidget {
                 ),
               ),
             ),
+
+            if (item.id != null) ...[
+              const SizedBox(height: 8),
+              ApprovedItemCommunicationActions(itemId: item.id!),
+            ],
 
             const SizedBox(height: 25),
           ],
@@ -290,6 +312,7 @@ class ItemDetailsScreen extends StatelessWidget {
   // REUSABLE DETAIL ROW
 
   Widget _detailRow(
+    BuildContext context,
     IconData icon,
     String title,
     String value,
@@ -301,12 +324,12 @@ class ItemDetailsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.skyBottom,
+              color: context.findItSurfaceSoft,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               icon,
-              color: AppColors.blue,
+              color: context.findItAccent,
               size: 21,
             ),
           ),
@@ -317,7 +340,7 @@ class ItemDetailsScreen extends StatelessWidget {
             '$title: ',
             style: GoogleFonts.nunito(
               fontWeight: FontWeight.w800,
-              color: AppColors.navy,
+              color: context.findItText,
             ),
           ),
 
@@ -325,7 +348,7 @@ class ItemDetailsScreen extends StatelessWidget {
             child: Text(
               value,
               style: GoogleFonts.nunito(
-                color: AppColors.textSoft,
+                color: context.findItTextSoft,
                 fontWeight: FontWeight.w600,
               ),
             ),

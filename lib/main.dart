@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,9 @@ import 'screens/received_claims_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/my_claims_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/chat_inbox_screen.dart';
+import 'services/firebase_service.dart';
+import 'services/app_navigation_service.dart';
 
 import 'services/supabase_service.dart';
 import 'services/auth_service.dart';
@@ -21,6 +25,7 @@ import 'widgets/animations.dart';
 import 'widgets/mascot.dart';
 import 'widgets/sky_background.dart';
 import 'widgets/notification_bell.dart';
+import 'widgets/chat_inbox_button.dart';
 
 late ThemeController appThemeController;
 
@@ -32,6 +37,9 @@ Future<void> main() async {
 
   // Initialize Supabase Backend
   await SupabaseService.initialize();
+
+  // Initialize Firebase Messaging
+  await FirebaseService.initialize();
 
   // Initialize Theme Preferences
   appThemeController = await ThemeController.create();
@@ -79,32 +87,17 @@ class FindItApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'FindIT',
+          navigatorKey: AppNavigationService.navigatorKey,
 
           themeMode: appThemeController.isDarkMode
               ? ThemeMode.dark
               : ThemeMode.light,
 
           theme: AppTheme.light(),
-
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            brightness: Brightness.dark,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: AppColors.blue,
-              brightness: Brightness.dark,
-            ),
-            scaffoldBackgroundColor: const Color(0xFF10182C),
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF18233B),
-              foregroundColor: Colors.white,
-              elevation: 0,
-            ),
-          ),
+          darkTheme: AppTheme.dark(),
 
           builder: (context, child) {
-            return SkyBackground(
-              child: child ?? const SizedBox.shrink(),
-            );
+            return SkyBackground(child: child ?? const SizedBox.shrink());
           },
 
           home: const AuthGate(),
@@ -127,23 +120,52 @@ class FindItHome extends StatefulWidget {
 
 class _FindItHomeState extends State<FindItHome> {
   int selectedIndex = 0;
+  int _profileRevision = 0;
 
-  final TextEditingController searchController =
-      TextEditingController();
+  final TextEditingController searchController = TextEditingController();
 
   static const Color primary = AppColors.blue;
-  static const Color navy = AppColors.navy;
-  static const Color softText = AppColors.textSoft;
-
   final List<String> titles = [
     'FindIT',
     'Explore Items',
     'My Reports',
+    'Chats',
     'My Profile',
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppNavigationService.setHomeReady(true);
+      unawaited(_uploadPendingProfileImage());
+    });
+  }
+
+  Future<void> _uploadPendingProfileImage() async {
+    try {
+      final uploaded =
+          await AuthService.uploadPendingProfileImageForCurrentUser();
+      if (!uploaded || !mounted) return;
+      setState(() => _profileRevision++);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your saved profile picture was uploaded.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not upload your saved profile picture: $error'),
+        ),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    AppNavigationService.setHomeReady(false);
     searchController.dispose();
     super.dispose();
   }
@@ -151,27 +173,21 @@ class _FindItHomeState extends State<FindItHome> {
   Future<void> _openReceivedClaims() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const ReceivedClaimsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const ReceivedClaimsScreen()),
     );
   }
 
   Future<void> _openMyClaims() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const MyClaimsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const MyClaimsScreen()),
     );
   }
 
   Future<void> _openNotifications() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const NotificationsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
     );
   }
 
@@ -181,18 +197,15 @@ class _FindItHomeState extends State<FindItHome> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Logout failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Logout failed: $e')));
     }
   }
 
   void openReportForm(String type) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ReportItemScreen(itemType: type),
-      ),
+      MaterialPageRoute(builder: (_) => ReportItemScreen(itemType: type)),
     );
   }
 
@@ -206,9 +219,10 @@ class _FindItHomeState extends State<FindItHome> {
 
     final List<Widget> pages = [
       buildHomePage(),
-      const ExploreItemsScreen(),
+      const ExploreItemsScreen(embedded: true),
       const MyReportsScreen(),
-      const ProfileScreen(),
+      const ChatInboxScreen(embedded: true),
+      ProfileScreen(key: ValueKey(_profileRevision)),
     ];
 
     return Scaffold(
@@ -216,7 +230,9 @@ class _FindItHomeState extends State<FindItHome> {
 
       // APP BAR
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.75),
+        backgroundColor: context.isFindItDark
+            ? context.findItSurface.withValues(alpha: 0.96)
+            : Colors.white.withValues(alpha: 0.75),
         surfaceTintColor: Colors.transparent,
 
         title: AnimatedSwitcher(
@@ -224,8 +240,8 @@ class _FindItHomeState extends State<FindItHome> {
           child: Text(
             titles[selectedIndex],
             key: ValueKey(selectedIndex),
-            style: const TextStyle(
-              color: AppColors.navy,
+            style: TextStyle(
+              color: context.findItText,
               fontSize: 24,
               fontWeight: FontWeight.w800,
             ),
@@ -236,45 +252,38 @@ class _FindItHomeState extends State<FindItHome> {
           IconButton(
             tooltip: 'Received Claims',
             onPressed: _openReceivedClaims,
-            icon: const Icon(
+            icon: Icon(
               Icons.fact_check_outlined,
-              color: AppColors.navy,
+              color: context.findItText,
             ),
           ),
 
           IconButton(
             tooltip: 'My Claims',
             onPressed: _openMyClaims,
-            icon: const Icon(
+            icon: Icon(
               Icons.assignment_turned_in_outlined,
-              color: AppColors.navy,
+              color: context.findItText,
             ),
           ),
 
-          NotificationBell(
-            onPressed: _openNotifications,
-          ),
+          NotificationBell(onPressed: _openNotifications),
 
           IconButton(
-            tooltip: isDark
-                ? 'Switch to Light Mode'
-                : 'Switch to Dark Mode',
+            tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
             onPressed: appThemeController.toggleTheme,
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 350),
               transitionBuilder: (child, animation) {
                 return RotationTransition(
                   turns: animation,
-                  child: FadeTransition(
-                    opacity: animation,
-                    child: child,
-                  ),
+                  child: FadeTransition(opacity: animation, child: child),
                 );
               },
               child: Icon(
                 isDark ? Icons.light_mode : Icons.dark_mode,
                 key: ValueKey(isDark),
-                color: AppColors.navy,
+                color: context.findItText,
               ),
             ),
           ),
@@ -282,10 +291,7 @@ class _FindItHomeState extends State<FindItHome> {
           IconButton(
             tooltip: 'Logout',
             onPressed: _logout,
-            icon: const Icon(
-              Icons.logout,
-              color: AppColors.navy,
-            ),
+            icon: Icon(Icons.logout, color: context.findItText),
           ),
 
           const SizedBox(width: 5),
@@ -336,6 +342,7 @@ class _FindItHomeState extends State<FindItHome> {
             selectedIcon: Icon(Icons.assignment),
             label: 'Reports',
           ),
+          NavigationDestination(icon: ChatInboxBadgeIcon(), label: 'Chats'),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
@@ -366,15 +373,19 @@ class _FindItHomeState extends State<FindItHome> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.86),
+                color: context.findItSurface.withValues(
+                  alpha: context.isFindItDark ? 0.96 : 0.86,
+                ),
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
-                  color: Colors.white,
-                  width: 1.5,
+                  color: context.findItBorder,
+                  width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.navy.withValues(alpha: 0.07),
+                    color: Colors.black.withValues(
+                      alpha: context.isFindItDark ? 0.24 : 0.07,
+                    ),
                     blurRadius: 20,
                     offset: const Offset(0, 7),
                   ),
@@ -386,10 +397,10 @@ class _FindItHomeState extends State<FindItHome> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Hello, Welcome! 👋',
                           style: TextStyle(
-                            color: AppColors.textSoft,
+                            color: context.findItTextSoft,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
@@ -397,10 +408,10 @@ class _FindItHomeState extends State<FindItHome> {
 
                         const SizedBox(height: 8),
 
-                        const Text(
+                        Text(
                           'FindIT',
                           style: TextStyle(
-                            color: AppColors.navy,
+                            color: context.findItText,
                             fontSize: 30,
                             fontWeight: FontWeight.w900,
                           ),
@@ -408,11 +419,11 @@ class _FindItHomeState extends State<FindItHome> {
 
                         const SizedBox(height: 8),
 
-                        const Text(
+                        Text(
                           'Lost something? Found something? '
                           'Let us connect.',
                           style: TextStyle(
-                            color: AppColors.textSoft,
+                            color: context.findItTextSoft,
                             fontSize: 13,
                             height: 1.5,
                           ),
@@ -423,9 +434,7 @@ class _FindItHomeState extends State<FindItHome> {
 
                   const SizedBox(width: 8),
 
-                  const FindItMascot(
-                    size: 100,
-                  ),
+                  const FindItMascot(size: 100),
                 ],
               ),
             ),
@@ -438,11 +447,13 @@ class _FindItHomeState extends State<FindItHome> {
             index: 1,
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.findItSurface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.navy.withValues(alpha: 0.06),
+                    color: Colors.black.withValues(
+                      alpha: context.isFindItDark ? 0.2 : 0.06,
+                    ),
                     blurRadius: 14,
                     offset: const Offset(0, 5),
                   ),
@@ -454,15 +465,15 @@ class _FindItHomeState extends State<FindItHome> {
                 onSubmitted: (_) => _openExplore(),
                 decoration: InputDecoration(
                   hintText: 'Search lost and found items...',
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: AppColors.blue,
+                    color: context.findItAccent,
                   ),
                   suffixIcon: IconButton(
                     onPressed: _openExplore,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_forward_rounded,
-                      color: AppColors.blue,
+                      color: context.findItAccent,
                     ),
                   ),
                   border: OutlineInputBorder(
@@ -477,12 +488,12 @@ class _FindItHomeState extends State<FindItHome> {
           const SizedBox(height: 30),
 
           // ACTION SECTION
-          const FadeSlideIn(
+          FadeSlideIn(
             index: 2,
             child: Text(
               'What would you like to do?',
               style: TextStyle(
-                color: AppColors.navy,
+                color: context.findItText,
                 fontSize: 21,
                 fontWeight: FontWeight.w900,
               ),
@@ -499,7 +510,7 @@ class _FindItHomeState extends State<FindItHome> {
                     title: 'I Lost',
                     subtitle: 'Find my item',
                     icon: Icons.search_rounded,
-                    color: AppColors.blue,
+                    color: context.findItAccent,
                     onTap: () => openReportForm('lost'),
                   ),
                 ),
@@ -529,10 +540,10 @@ class _FindItHomeState extends State<FindItHome> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Explore Items',
                   style: TextStyle(
-                    color: AppColors.navy,
+                    color: context.findItText,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                   ),
@@ -576,12 +587,12 @@ class _FindItHomeState extends State<FindItHome> {
           const SizedBox(height: 20),
 
           // HOW FINDIT WORKS
-          const FadeSlideIn(
+          FadeSlideIn(
             index: 4,
             child: Text(
               'How FindIT Works',
               style: TextStyle(
-                color: AppColors.navy,
+                color: context.findItText,
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
               ),
@@ -636,11 +647,7 @@ class _FindItHomeState extends State<FindItHome> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                icon,
-                color: Colors.white,
-                size: 34,
-              ),
+              Icon(icon, color: Colors.white, size: 34),
 
               const SizedBox(height: 18),
 
@@ -694,15 +701,16 @@ class _FindItHomeState extends State<FindItHome> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.93),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white,
-          width: 1.2,
+        color: context.findItSurface.withValues(
+          alpha: context.isFindItDark ? 0.98 : 0.93,
         ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.findItBorder, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.045),
+            color: Colors.black.withValues(
+              alpha: context.isFindItDark ? 0.2 : 0.045,
+            ),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -721,14 +729,10 @@ class _FindItHomeState extends State<FindItHome> {
                   height: 49,
                   width: 49,
                   decoration: BoxDecoration(
-                    color: AppColors.skyBottom,
+                    color: context.findItSurfaceSoft,
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: Icon(
-                    icon,
-                    color: AppColors.blue,
-                    size: 26,
-                  ),
+                  child: Icon(icon, color: context.findItAccent, size: 26),
                 ),
 
                 const SizedBox(width: 13),
@@ -739,8 +743,8 @@ class _FindItHomeState extends State<FindItHome> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
-                          color: AppColors.navy,
+                        style: TextStyle(
+                          color: context.findItText,
                           fontWeight: FontWeight.w900,
                           fontSize: 14,
                         ),
@@ -750,8 +754,8 @@ class _FindItHomeState extends State<FindItHome> {
 
                       Text(
                         description,
-                        style: const TextStyle(
-                          color: AppColors.textSoft,
+                        style: TextStyle(
+                          color: context.findItTextSoft,
                           fontSize: 12,
                           height: 1.4,
                         ),
@@ -761,9 +765,9 @@ class _FindItHomeState extends State<FindItHome> {
                 ),
 
                 if (onTap != null)
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios_rounded,
-                    color: AppColors.blue,
+                    color: context.findItAccent,
                     size: 15,
                   ),
               ],

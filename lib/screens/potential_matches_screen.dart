@@ -4,11 +4,10 @@ import '../models/item_model.dart';
 import '../models/match_model.dart';
 import '../services/match_service.dart';
 import '../services/image_upload_service.dart';
+import '../theme/app_theme.dart';
 import 'item_details_screen.dart';
 
 const Color primaryBlue = Color(0xFF3157D5);
-const Color navyBlue = Color(0xFF24345C);
-const Color pageBackground = Color(0xFFF5F7FC);
 const Color successGreen = Color(0xFF159B78);
 
 class PotentialMatchesScreen extends StatefulWidget {
@@ -46,18 +45,18 @@ class _PotentialMatchesScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: navyBlue,
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItText,
         elevation: 0,
         centerTitle: false,
-        title: const Text(
+        title: Text(
           'Potential Matches',
           style: TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.bold,
-            color: navyBlue,
+            color: context.findItText,
           ),
         ),
       ),
@@ -241,11 +240,13 @@ class _PotentialMatchesScreenState
       child: Container(
         margin: const EdgeInsets.only(bottom: 20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.findItSurface,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: navyBlue.withValues(alpha: 0.06),
+              color: Colors.black.withValues(
+                alpha: context.isFindItDark ? 0.2 : 0.06,
+              ),
               blurRadius: 15,
               offset: const Offset(0, 5),
             ),
@@ -267,8 +268,8 @@ class _PotentialMatchesScreenState
                       Expanded(
                         child: Text(
                           item.title,
-                          style: const TextStyle(
-                            color: navyBlue,
+                          style: TextStyle(
+                            color: context.findItText,
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
                           ),
@@ -286,13 +287,13 @@ class _PotentialMatchesScreenState
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: context.findItAccentSoft,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       item.category,
-                      style: const TextStyle(
-                        color: primaryBlue,
+                      style: TextStyle(
+                        color: context.findItAccent,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -303,17 +304,17 @@ class _PotentialMatchesScreenState
 
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on_outlined,
-                        color: Colors.grey,
+                        color: context.findItTextSoft,
                         size: 19,
                       ),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
                           item.location,
-                          style: const TextStyle(
-                            color: Colors.black54,
+                          style: TextStyle(
+                            color: context.findItTextSoft,
                             fontSize: 13,
                           ),
                         ),
@@ -412,16 +413,16 @@ class _PotentialMatchesScreenState
     return Container(
       height: 190,
       width: double.infinity,
-      color: const Color(0xFFEDF1FA),
+      color: context.findItSurfaceSoft,
       child: Center(
         child: loading
             ? const CircularProgressIndicator(
                 color: primaryBlue,
               )
-            : const Icon(
+            : Icon(
                 Icons.image_not_supported_outlined,
                 size: 55,
-                color: Colors.grey,
+                color: context.findItTextSoft,
               ),
       ),
     );
@@ -463,10 +464,10 @@ class _PotentialMatchesScreenState
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F8FF),
+        color: context.findItSurfaceSoft,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFFE5EBFA),
+          color: context.findItBorder,
         ),
       ),
       child: Column(
@@ -475,7 +476,7 @@ class _PotentialMatchesScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(
                     Icons.analytics_outlined,
@@ -487,7 +488,7 @@ class _PotentialMatchesScreenState
                     'Similarity Score',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: navyBlue,
+                      color: context.findItText,
                       fontSize: 14,
                     ),
                   ),
@@ -495,7 +496,7 @@ class _PotentialMatchesScreenState
               ),
               Text(
                 '$percentage%',
-                style: const TextStyle(
+                style: TextStyle(
                   color: successGreen,
                   fontWeight: FontWeight.bold,
                   fontSize: 19,
@@ -514,7 +515,7 @@ class _PotentialMatchesScreenState
               return LinearProgressIndicator(
                 value: value,
                 minHeight: 9,
-                backgroundColor: const Color(0xFFE1E7F2),
+                backgroundColor: context.findItBorder,
                 color: successGreen,
                 borderRadius: BorderRadius.circular(20),
               );
@@ -523,10 +524,10 @@ class _PotentialMatchesScreenState
 
           const SizedBox(height: 8),
 
-          const Text(
+          Text(
             'Based on the available matching information',
             style: TextStyle(
-              color: Colors.black45,
+              color: context.findItTextSoft,
               fontSize: 11,
             ),
           ),
@@ -541,7 +542,7 @@ class _PotentialMatchesScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Icon(
               Icons.lightbulb_outline,
@@ -552,7 +553,7 @@ class _PotentialMatchesScreenState
             Text(
               'Why this item matched',
               style: TextStyle(
-                color: navyBlue,
+                color: context.findItText,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
               ),
@@ -577,8 +578,8 @@ class _PotentialMatchesScreenState
                 Expanded(
                   child: Text(
                     reason,
-                    style: const TextStyle(
-                      color: Colors.black54,
+                    style: TextStyle(
+                      color: context.findItTextSoft,
                       fontSize: 13,
                       height: 1.4,
                     ),
@@ -608,7 +609,7 @@ class _PotentialMatchesScreenState
             height: 120,
             width: 120,
             decoration: BoxDecoration(
-              color: const Color(0xFFE9EEFF),
+              color: context.findItAccentSoft,
               borderRadius: BorderRadius.circular(35),
             ),
             child: const Icon(
@@ -620,26 +621,26 @@ class _PotentialMatchesScreenState
 
           const SizedBox(height: 25),
 
-          const Center(
+          Center(
             child: Text(
               'No Matches Yet',
               style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.bold,
-                color: navyBlue,
+                color: context.findItText,
               ),
             ),
           ),
 
           const SizedBox(height: 12),
 
-          const Center(
+          Center(
             child: Text(
               'We could not find similar reports right now.\n'
               'New matching reports may appear later.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.grey,
+                color: context.findItTextSoft,
                 fontSize: 14,
                 height: 1.6,
               ),
@@ -677,22 +678,22 @@ class _PotentialMatchesScreenState
 
             const SizedBox(height: 18),
 
-            const Text(
+            Text(
               'Unable to Find Matches',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: navyBlue,
+                color: context.findItText,
               ),
             ),
 
             const SizedBox(height: 10),
 
-            const Text(
+            Text(
               'Something went wrong while loading potential matches.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.grey,
+                color: context.findItTextSoft,
                 height: 1.5,
               ),
             ),

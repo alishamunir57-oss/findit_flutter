@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> profile;
@@ -88,18 +89,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Edit Profile',
           style: TextStyle(
-            color: Color(0xFF24345C),
+            color: context.findItText,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: context.findItSurface,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF24345C)),
+        iconTheme: IconThemeData(color: context.findItText),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -110,14 +111,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             children: [
               const SizedBox(height: 15),
 
-              const Center(
+              Center(
                 child: CircleAvatar(
                   radius: 45,
-                  backgroundColor: Color(0xFFE5EBFF),
+                  backgroundColor: context.findItAccentSoft,
                   child: Icon(
                     Icons.person,
                     size: 50,
-                    color: primaryColor,
+                    color: context.findItAccent,
                   ),
                 ),
               ),
@@ -135,6 +136,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 decoration: _inputDecoration(
                   'Enter your full name',
                   Icons.person_outline,
+                  context,
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -158,6 +160,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 decoration: _inputDecoration(
                   'Enter your phone number',
                   Icons.phone_outlined,
+                  context,
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -206,12 +209,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String hint, IconData icon) {
+  InputDecoration _inputDecoration(
+    String hint,
+    IconData icon,
+    BuildContext context,
+  ) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, color: primaryColor),
+      prefixIcon: Icon(icon, color: context.findItAccent),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: context.findItSurface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,

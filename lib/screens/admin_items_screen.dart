@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import '../services/admin_service.dart';
+import '../theme/app_theme.dart';
 
 class AdminItemsScreen extends StatefulWidget {
   const AdminItemsScreen({super.key});
@@ -91,7 +92,7 @@ class _AdminItemsScreenState extends State<AdminItemsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('Lost & Found Management'),
         actions: [
@@ -122,7 +123,6 @@ class _AdminItemsScreenState extends State<AdminItemsScreen> {
               final status = item['status']?.toString() ?? 'active';
 
               return Card(
-                color: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(

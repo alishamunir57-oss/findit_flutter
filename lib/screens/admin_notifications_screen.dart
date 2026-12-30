@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import '../services/admin_service.dart';
+import '../theme/app_theme.dart';
 
 class AdminNotificationsScreen extends StatefulWidget {
   const AdminNotificationsScreen({super.key});
@@ -133,7 +134,7 @@ class _AdminNotificationsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
@@ -169,7 +170,6 @@ class _AdminNotificationsScreenState
               final n = notifications[index];
 
               return Card(
-                color: Colors.white,
                 child: ListTile(
                   leading: const CircleAvatar(
                     child: Icon(Icons.notifications_active_outlined),

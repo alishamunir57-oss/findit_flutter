@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/claim_model.dart';
 import '../services/claim_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/claim_communication_actions.dart';
 
 class MyClaimsScreen extends StatefulWidget {
   const MyClaimsScreen({super.key});
@@ -80,7 +82,7 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
     }
   }
 
-  Widget _filterButton(String value, String label) {
+  Widget _filterButton(BuildContext context, String value, String label) {
     final selected = selectedFilter == value;
 
     return ChoiceChip(
@@ -89,22 +91,25 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
       onSelected: (_) {
         setState(() => selectedFilter = value);
       },
-      selectedColor: const Color(0xFF3157D5).withValues(alpha: 0.15),
+      selectedColor: context.findItAccent.withValues(alpha: 0.2),
       labelStyle: TextStyle(
         color: selected
-            ? const Color(0xFF3157D5)
-            : Colors.black54,
+            ? context.findItAccent
+            : context.findItTextSoft,
         fontWeight: FontWeight.w600,
       ),
       side: BorderSide(
         color: selected
-            ? const Color(0xFF3157D5)
-            : Colors.grey.shade300,
+            ? context.findItAccent
+            : context.findItBorder,
       ),
     );
   }
 
-  Widget _buildClaimCard(Map<String, dynamic> data) {
+  Widget _buildClaimCard(
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
     final ClaimModel claim = data['claim'];
     final item = data['item'];
 
@@ -120,7 +125,7 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.findItSurface,
         borderRadius: BorderRadius.circular(17),
         boxShadow: [
           BoxShadow(
@@ -139,12 +144,12 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
                 height: 48,
                 width: 48,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3157D5).withValues(alpha: 0.10),
+                  color: context.findItAccent.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.inventory_2_outlined,
-                  color: Color(0xFF3157D5),
+                  color: context.findItAccent,
                 ),
               ),
               const SizedBox(width: 12),
@@ -154,17 +159,17 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF24345C),
+                        color: context.findItText,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       location,
-                      style: const TextStyle(
-                        color: Colors.grey,
+                      style: TextStyle(
+                        color: context.findItTextSoft,
                         fontSize: 12,
                       ),
                     ),
@@ -212,11 +217,12 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
 
           const SizedBox(height: 15),
 
-          const Text(
+          Text(
             'Your verification details',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 13,
+              color: context.findItText,
             ),
           ),
 
@@ -224,8 +230,8 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
 
           Text(
             claim.verificationDetails,
-            style: const TextStyle(
-              color: Colors.black87,
+            style: TextStyle(
+              color: context.findItText,
               height: 1.5,
               fontSize: 13,
             ),
@@ -243,13 +249,20 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
                 const SizedBox(width: 7),
                 Text(
                   'Submitted: ${claim.createdAt!.toLocal().toString().split('.').first}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey,
+                    color: context.findItTextSoft,
                   ),
                 ),
               ],
             ),
+          ],
+
+          if (claim.status.toLowerCase() == 'approved' &&
+              claim.id != null &&
+              claim.id!.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            ClaimCommunicationActions(claimId: claim.id!),
           ],
         ],
       ),
@@ -259,17 +272,17 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'My Claims',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Color(0xFF24345C),
+            color: context.findItText,
           ),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF24345C),
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItText,
         elevation: 0,
       ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
@@ -315,49 +328,49 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(18),
               children: [
-                const Text(
+                Text(
                   'Track Your Claims',
                   style: TextStyle(
                     fontSize: 23,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF24345C),
+                    color: context.findItText,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Keep track of the items you have claimed.',
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: context.findItTextSoft),
                 ),
                 const SizedBox(height: 20),
 
                 Wrap(
                   spacing: 8,
                   children: [
-                    _filterButton('all', 'All'),
-                    _filterButton('pending', 'Pending'),
-                    _filterButton('approved', 'Approved'),
-                    _filterButton('rejected', 'Rejected'),
+                    _filterButton(context, 'all', 'All'),
+                    _filterButton(context, 'pending', 'Pending'),
+                    _filterButton(context, 'approved', 'Approved'),
+                    _filterButton(context, 'rejected', 'Rejected'),
                   ],
                 ),
 
                 const SizedBox(height: 20),
 
                 if (allClaims.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 90),
                     child: Column(
                       children: [
                         Icon(
                           Icons.inbox_outlined,
                           size: 65,
-                          color: Colors.grey,
+                          color: context.findItTextSoft,
                         ),
                         SizedBox(height: 15),
                         Text(
                           'You have not submitted any claims yet.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Colors.grey,
+                            color: context.findItTextSoft,
                             fontSize: 15,
                           ),
                         ),
@@ -365,25 +378,25 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
                     ),
                   )
                 else if (claims.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 70),
                     child: Center(
                       child: Text(
                         'No claims found for this filter.',
-                        style: TextStyle(color: Colors.grey),
+                        style: TextStyle(color: context.findItTextSoft),
                       ),
                     ),
                   )
                 else ...[
                   Text(
                     '${claims.length} claim(s) found',
-                    style: const TextStyle(
-                      color: Colors.grey,
+                    style: TextStyle(
+                      color: context.findItTextSoft,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  ...claims.map(_buildClaimCard),
+                  ...claims.map((claim) => _buildClaimCard(context, claim)),
                 ],
               ],
             ),

@@ -8,6 +8,7 @@ import '../services/item_service.dart';
 import '../services/image_upload_service.dart';
 import '../services/match_service.dart';
 import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/item_image_picker.dart';
 
 class ReportItemScreen extends StatefulWidget {
@@ -198,9 +199,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
             const SizedBox(height: 8),
 
-            const Text(
+            Text(
               'Upload a photograph and provide item information.',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: context.findItTextSoft),
             ),
 
             const SizedBox(height: 25),
@@ -343,7 +344,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                       : 'Submit Report',
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3157D5),
+                  backgroundColor: context.findItAccent,
                   foregroundColor: Colors.white,
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/image_picker_service.dart';
+import '../theme/app_theme.dart';
 
 class ItemImagePicker extends StatefulWidget {
   final Function(XFile) onImageSelected;
@@ -54,17 +55,24 @@ class _ItemImagePickerState extends State<ItemImagePicker> {
           height: 220,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: context.findItSurfaceSoft,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: context.findItBorder),
           ),
           child: selectedImage == null
-              ? const Column(
+              ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.image_outlined, size: 55, color: Colors.grey),
-                    SizedBox(height: 10),
-                    Text('No image selected'),
+                    Icon(
+                      Icons.image_outlined,
+                      size: 55,
+                      color: context.findItTextSoft,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'No image selected',
+                      style: TextStyle(color: context.findItTextSoft),
+                    ),
                   ],
                 )
               : FutureBuilder(

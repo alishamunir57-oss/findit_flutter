@@ -1,21 +1,22 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/notification_model.dart';
 import '../models/item_model.dart';
 import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
 import 'item_details_screen.dart';
+import 'received_claims_screen.dart';
+import 'my_claims_screen.dart';
+import 'claim_chat_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() =>
-      _NotificationsScreenState();
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState
-    extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen> {
   late Stream<List<NotificationModel>> notificationsStream;
 
   bool markingAllRead = false;
@@ -43,10 +44,8 @@ class _NotificationsScreenState
     }
   }
 
-  // Open the related item when notification is tapped.
-  Future<void> openNotification(
-    NotificationModel notification,
-  ) async {
+  // Open correct screen according to notification type.
+  Future<void> openNotification(NotificationModel notification) async {
     if (openingNotifications.contains(notification.id)) return;
 
     setState(() {
@@ -54,46 +53,69 @@ class _NotificationsScreenState
     });
 
     try {
-      // Mark notification as read.
       if (!notification.isRead) {
         await NotificationService.markAsRead(notification.id);
       }
 
       if (!mounted) return;
 
-      // Fetch related item using notification item_id.
-      final ItemModel? item =
-          await NotificationService.getNotificationItem(
+      final title = notification.title.toLowerCase();
+
+      // New claim notifications open Received Claims.
+      if (title.contains('new claim')) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ReceivedClaimsScreen()),
+        );
+        return;
+      }
+
+      if (title.contains('message') &&
+          notification.claimId != null &&
+          notification.claimId!.isNotEmpty) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ClaimChatScreen(claimId: notification.claimId!),
+          ),
+        );
+        return;
+      }
+
+      if (title.contains('claim') &&
+          (title.contains('approved') || title.contains('rejected'))) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MyClaimsScreen()),
+        );
+        return;
+      }
+
+      if (notification.itemId == null || notification.itemId!.isEmpty) {
+        await _showNotificationDetails(notification);
+        return;
+      }
+
+      final ItemModel? item = await NotificationService.getNotificationItem(
         notification.itemId,
       );
 
       if (!mounted) return;
 
       if (item == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Item details are unavailable for this notification.',
-            ),
-          ),
-        );
+        await _showNotificationDetails(notification, unavailableItem: true);
         return;
       }
 
-      // Navigate to item details.
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (context) => ItemDetailsScreen(item: item),
-        ),
+        MaterialPageRoute(builder: (_) => ItemDetailsScreen(item: item)),
       );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to open notification: $e'),
-        ),
+        SnackBar(content: Text('Unable to open notification: $e')),
       );
     } finally {
       if (mounted) {
@@ -102,6 +124,29 @@ class _NotificationsScreenState
         });
       }
     }
+  }
+
+  Future<void> _showNotificationDetails(
+    NotificationModel notification, {
+    bool unavailableItem = false,
+  }) async {
+    final message = unavailableItem
+        ? '${notification.message}\n\nThe related item may have been removed or is no longer available.'
+        : notification.message;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(notification.title),
+        content: SingleChildScrollView(child: Text(message)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> markAllRead() async {
@@ -117,16 +162,13 @@ class _NotificationsScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All notifications marked as read.'),
-        ),
+        const SnackBar(content: Text('All notifications marked as read.')),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Error: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -155,8 +197,7 @@ class _NotificationsScreenState
       return Icons.assignment_outlined;
     }
 
-    if (value.contains('approved') ||
-        value.contains('accepted')) {
+    if (value.contains('approved') || value.contains('accepted')) {
       return Icons.check_circle_outline;
     }
 
@@ -170,14 +211,14 @@ class _NotificationsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text(
           'Notifications',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF3157D5),
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItAccent,
         elevation: 0,
         actions: [
           IconButton(
@@ -191,9 +232,7 @@ class _NotificationsScreenState
                 ? const SizedBox(
                     height: 17,
                     width: 17,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('Read all'),
           ),
@@ -204,9 +243,7 @@ class _NotificationsScreenState
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
@@ -239,20 +276,21 @@ class _NotificationsScreenState
 
           final notifications = snapshot.data ?? [];
 
-          final unreadCount =
-              notifications.where((item) => !item.isRead).length;
+          final unreadCount = notifications
+              .where((item) => !item.isRead)
+              .length;
 
           if (notifications.isEmpty) {
             return RefreshIndicator(
               onRefresh: refreshNotifications,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
+                children: [
                   SizedBox(height: 150),
                   Icon(
                     Icons.notifications_none,
                     size: 75,
-                    color: Colors.grey,
+                    color: context.findItTextSoft,
                   ),
                   SizedBox(height: 15),
                   Center(
@@ -268,7 +306,7 @@ class _NotificationsScreenState
                   Center(
                     child: Text(
                       'New notifications will appear here.',
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: context.findItTextSoft),
                     ),
                   ),
                 ],
@@ -284,20 +322,20 @@ class _NotificationsScreenState
                   margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF0FF),
+                    color: context.findItAccentSoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.mark_email_unread_outlined,
-                        color: Color(0xFF3157D5),
+                        color: context.findItAccent,
                       ),
                       const SizedBox(width: 10),
                       Text(
                         '$unreadCount unread notification(s)',
-                        style: const TextStyle(
-                          color: Color(0xFF3157D5),
+                        style: TextStyle(
+                          color: context.findItAccent,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -313,13 +351,14 @@ class _NotificationsScreenState
                     itemCount: notifications.length,
                     itemBuilder: (context, index) {
                       final notification = notifications[index];
-                      final isOpening = openingNotifications
-                          .contains(notification.id);
+                      final isOpening = openingNotifications.contains(
+                        notification.id,
+                      );
 
                       return Card(
                         color: notification.isRead
-                            ? Colors.white
-                            : const Color(0xFFEAF0FF),
+                            ? context.findItSurface
+                            : context.findItAccentSoft,
                         elevation: 1,
                         margin: const EdgeInsets.only(bottom: 12),
                         shape: RoundedRectangleBorder(
@@ -332,9 +371,9 @@ class _NotificationsScreenState
                               : () => openNotification(notification),
                           leading: CircleAvatar(
                             radius: 24,
-                            backgroundColor:
-                                const Color(0xFF3157D5)
-                                    .withValues(alpha: 0.12),
+                            backgroundColor: context.findItAccent.withValues(
+                              alpha: context.isFindItDark ? 0.2 : 0.12,
+                            ),
                             child: isOpening
                                 ? const SizedBox(
                                     height: 20,
@@ -344,10 +383,8 @@ class _NotificationsScreenState
                                     ),
                                   )
                                 : Icon(
-                                    getNotificationIcon(
-                                      notification.title,
-                                    ),
-                                    color: const Color(0xFF3157D5),
+                                    getNotificationIcon(notification.title),
+                                    color: context.findItAccent,
                                   ),
                           ),
                           title: Text(
@@ -368,16 +405,16 @@ class _NotificationsScreenState
                                 const SizedBox(height: 8),
                                 Text(
                                   formatDate(notification.createdAt),
-                                  style: const TextStyle(
-                                    color: Colors.grey,
+                                  style: TextStyle(
+                                    color: context.findItTextSoft,
                                     fontSize: 12,
                                   ),
                                 ),
                                 const SizedBox(height: 5),
-                                const Text(
+                                Text(
                                   'Tap to view details',
                                   style: TextStyle(
-                                    color: Color(0xFF3157D5),
+                                    color: context.findItAccent,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -386,13 +423,13 @@ class _NotificationsScreenState
                             ),
                           ),
                           trailing: notification.isRead
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check_circle_outline,
-                                  color: Colors.grey,
+                                  color: context.findItTextSoft,
                                 )
-                              : const Icon(
+                              : Icon(
                                   Icons.circle,
-                                  color: Color(0xFF3157D5),
+                                  color: context.findItAccent,
                                   size: 12,
                                 ),
                         ),

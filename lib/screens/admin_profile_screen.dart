@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../theme/app_theme.dart';
+
 class AdminProfileScreen extends StatelessWidget {
   const AdminProfileScreen({super.key});
 
@@ -11,6 +13,7 @@ class AdminProfileScreen extends StatelessWidget {
     final metadata = user?.userMetadata ?? {};
 
     return Scaffold(
+      backgroundColor: context.findItBackground,
       appBar: AppBar(title: const Text('Admin Profile')),
       body: Center(
         child: Padding(

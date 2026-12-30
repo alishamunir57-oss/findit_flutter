@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/image_picker_service.dart';
+import '../services/image_upload_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animations.dart';
 import '../widgets/sky_background.dart';
@@ -16,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late Future<Map<String, dynamic>?> profileFuture;
+  bool _uploadingProfilePicture = false;
 
   @override
   void initState() {
@@ -32,15 +34,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await profileFuture;
   }
 
+  Future<void> _changeProfilePicture() async {
+    try {
+      final image = await ImagePickerService.pickFromGallery();
+      if (image == null || !mounted) return;
+
+      setState(() => _uploadingProfilePicture = true);
+      await AuthService.updateProfileImage(image);
+      if (!mounted) return;
+      setState(loadProfile);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Profile picture updated.')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update profile picture: $error')),
+      );
+    } finally {
+      if (mounted && _uploadingProfilePicture) {
+        setState(() => _uploadingProfilePicture = false);
+      }
+    }
+  }
+
+  Widget _buildProfileAvatar(String? imagePath) {
+    Widget fallback() => CircleAvatar(
+      radius: 55,
+      backgroundColor: context.findItSurfaceSoft,
+      child: Icon(Icons.person, size: 65, color: context.findItAccent),
+    );
+
+    if (imagePath == null || imagePath.isEmpty) return fallback();
+
+    return FutureBuilder<String>(
+      future: ImageUploadService.getImageUrl(imagePath),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return CircleAvatar(
+            radius: 55,
+            backgroundColor: context.findItSurfaceSoft,
+            child: CircularProgressIndicator(color: context.findItAccent),
+          );
+        }
+        if (snapshot.hasError || !snapshot.hasData) return fallback();
+        return CircleAvatar(
+          radius: 55,
+          backgroundColor: context.findItSurfaceSoft,
+          backgroundImage: NetworkImage(snapshot.data!),
+        );
+      },
+    );
+  }
+
   // EDIT PROFILE
   Future<void> editProfile(Map<String, dynamic> profile) async {
     final nameController = TextEditingController(
       text: profile['full_name'] ?? '',
     );
 
-    final phoneController = TextEditingController(
-      text: profile['phone'] ?? '',
-    );
+    final phoneController = TextEditingController(text: profile['phone'] ?? '');
 
     final formKey = GlobalKey<FormState>();
 
@@ -52,14 +105,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: context.findItSurface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              title: const Text(
+              title: Text(
                 'Edit Profile',
                 style: TextStyle(
-                  color: AppColors.navy,
+                  color: context.findItText,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -72,20 +125,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       controller: nameController,
                       decoration: InputDecoration(
                         labelText: 'Full Name',
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.person_outline,
-                          color: AppColors.blue,
+                          color: context.findItAccent,
                         ),
                         filled: true,
-                        fillColor: AppColors.skyBottom,
+                        fillColor: context.findItSurfaceSoft,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
                         ),
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Enter your name';
                         }
                         return null;
@@ -97,20 +149,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
                         labelText: 'Phone Number',
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.phone_outlined,
-                          color: AppColors.blue,
+                          color: context.findItAccent,
                         ),
                         filled: true,
-                        fillColor: AppColors.skyBottom,
+                        fillColor: context.findItSurfaceSoft,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
                         ),
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Enter phone number';
                         }
                         return null;
@@ -124,9 +175,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onPressed: saving
                       ? null
                       : () => Navigator.pop(dialogContext, false),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
-                    style: TextStyle(color: AppColors.textSoft),
+                    style: TextStyle(color: context.findItTextSoft),
                   ),
                 ),
                 ElevatedButton(
@@ -149,18 +200,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Navigator.pop(dialogContext, true);
                             }
                           } catch (e) {
+                            if (!dialogContext.mounted) return;
                             setDialogState(() => saving = false);
 
-                            ScaffoldMessenger.of(dialogContext)
-                                .showSnackBar(
-                              SnackBar(
-                                content: Text('Update failed: $e'),
-                              ),
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              SnackBar(content: Text('Update failed: $e')),
                             );
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.blue,
+                    backgroundColor: context.findItAccent,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -204,20 +253,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: const Text(
+        backgroundColor: context.findItSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
           'Logout',
           style: TextStyle(
-            color: AppColors.navy,
+            color: context.findItText,
             fontWeight: FontWeight.bold,
           ),
         ),
-        content: const Text(
+        content: Text(
           'Are you sure you want to logout?',
-          style: TextStyle(color: AppColors.textSoft),
+          style: TextStyle(color: context.findItTextSoft),
         ),
         actions: [
           TextButton(
@@ -245,36 +292,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => const AuthGate(),
-        ),
+        MaterialPageRoute(builder: (_) => const AuthGate()),
         (route) => false,
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Logout failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Logout failed: $e')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.skyBottom,
+      backgroundColor: Colors.transparent,
 
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'My Profile',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: AppColors.blue,
+            color: context.findItAccent,
             fontSize: 25,
           ),
         ),
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.blue,
+        foregroundColor: context.findItAccent,
         elevation: 0,
       ),
 
@@ -282,11 +326,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: FutureBuilder<Map<String, dynamic>?>(
           future: profileFuture,
           builder: (context, snapshot) {
-            if (snapshot.connectionState ==
-                ConnectionState.waiting) {
-              return const Center(
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return               Center(
                 child: CircularProgressIndicator(
-                  color: AppColors.blue,
+                  color: context.findItAccent,
                 ),
               );
             }
@@ -302,7 +345,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.coral,
                     ),
                     const SizedBox(height: 12),
-                    const Text('Unable to load profile.'),
+                    Text(
+                      'Unable to load profile.',
+                      style: TextStyle(color: context.findItText),
+                    ),
                     const SizedBox(height: 12),
                     ElevatedButton(
                       onPressed: refreshProfile,
@@ -321,7 +367,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final role = profile['role'] ?? 'User';
 
             return RefreshIndicator(
-              color: AppColors.blue,
+              color: context.findItAccent,
               onRefresh: refreshProfile,
               child: ListView(
                 padding: const EdgeInsets.all(20),
@@ -332,15 +378,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   FadeSlideIn(
                     index: 0,
                     child: Center(
-                      child: CircleAvatar(
-                        radius: 55,
-                        backgroundColor:
-                            AppColors.blue.withValues(alpha: 0.12),
-                        child: const Icon(
-                          Icons.person,
-                          size: 65,
-                          color: AppColors.blue,
-                        ),
+                      child: Column(
+                        children: [
+                          _buildProfileAvatar(
+                            profile['avatar_path']?.toString(),
+                          ),
+                          TextButton.icon(
+                            onPressed: _uploadingProfilePicture
+                                ? null
+                                : _changeProfilePicture,
+                            icon: _uploadingProfilePicture
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.add_a_photo_outlined),
+                            label: Text(
+                              _uploadingProfilePicture
+                                  ? 'Uploading picture...'
+                                  : 'Change profile picture',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -354,10 +416,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Text(
                         name.toString(),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.navy,
+                          color: context.findItText,
                         ),
                       ),
                     ),
@@ -370,9 +432,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Center(
                       child: Text(
                         email.toString(),
-                        style: const TextStyle(
-                          color: AppColors.textSoft,
-                        ),
+                        style: TextStyle(color: context.findItTextSoft),
                       ),
                     ),
                   ),
@@ -382,12 +442,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // PERSONAL INFORMATION
                   FadeSlideIn(
                     index: 3,
-                    child: const Text(
+                    child: Text(
                       'Personal Information',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.navy,
+                        color: context.findItText,
                       ),
                     ),
                   ),
@@ -397,6 +457,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   FadeSlideIn(
                     index: 4,
                     child: _profileTile(
+                      context,
                       Icons.person_outline,
                       'Full Name',
                       name.toString(),
@@ -406,6 +467,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   FadeSlideIn(
                     index: 5,
                     child: _profileTile(
+                      context,
                       Icons.email_outlined,
                       'Email Address',
                       email.toString(),
@@ -415,6 +477,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   FadeSlideIn(
                     index: 6,
                     child: _profileTile(
+                      context,
                       Icons.phone_outlined,
                       'Phone Number',
                       phone.toString(),
@@ -424,6 +487,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   FadeSlideIn(
                     index: 7,
                     child: _profileTile(
+                      context,
                       Icons.verified_user_outlined,
                       'Account Role',
                       role.toString(),
@@ -444,12 +508,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           icon: const Icon(Icons.edit_outlined),
                           label: const Text(
                             'Edit Profile',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.blue,
+                            backgroundColor: context.findItAccent,
                             foregroundColor: Colors.white,
                             elevation: 3,
                             shape: RoundedRectangleBorder(
@@ -484,9 +546,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                              color: AppColors.coral,
-                            ),
+                            side: const BorderSide(color: AppColors.coral),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -508,46 +568,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // PROFILE INFORMATION CARD
   Widget _profileTile(
+    BuildContext context,
     IconData icon,
     String title,
     String value,
   ) {
     return Card(
-      color: Colors.white,
+      color: context.findItSurface,
       elevation: 2,
       shadowColor: AppColors.blue.withValues(alpha: 0.08),
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 7,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
         leading: Container(
           width: 43,
           height: 43,
           decoration: BoxDecoration(
-            color: AppColors.blue.withValues(alpha: 0.10),
+            color: context.findItAccent.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(
-            icon,
-            color: AppColors.blue,
-          ),
+          child: Icon(icon, color: context.findItAccent),
         ),
         title: Text(
           title,
-          style: const TextStyle(
-            color: AppColors.textSoft,
-            fontSize: 13,
-          ),
+          style: TextStyle(color: context.findItTextSoft, fontSize: 13),
         ),
         subtitle: Text(
           value,
-          style: const TextStyle(
-            color: AppColors.navy,
+          style: TextStyle(
+            color: context.findItText,
             fontWeight: FontWeight.w600,
             fontSize: 15,
           ),

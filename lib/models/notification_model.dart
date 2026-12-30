@@ -7,6 +7,7 @@ class NotificationModel {
   final bool isRead;
   final DateTime? createdAt;
   final String? itemId;
+  final String? claimId;
 
   NotificationModel({
     required this.id,
@@ -16,6 +17,7 @@ class NotificationModel {
     required this.isRead,
     this.createdAt,
     this.itemId,
+    this.claimId,
   });
 
   factory NotificationModel.fromMap(
@@ -28,6 +30,7 @@ class NotificationModel {
       message: map['message'] ?? '',
       isRead: map['is_read'] ?? false,
       itemId: map['item_id']?.toString(),
+      claimId: map['claim_id']?.toString(),
       createdAt: map['created_at'] == null
           ? null
           : DateTime.parse(

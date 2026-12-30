@@ -27,16 +27,19 @@ class SplashScreen extends StatelessWidget {
                 style: GoogleFonts.nunito(
                   fontSize: 46,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
+                  color: context.findItText,
                 ),
               ),
             ),
             const SizedBox(height: 6),
-            const FadeSlideIn(
+            FadeSlideIn(
               delay: Duration(milliseconds: 500),
               child: Text(
                 'Lost it? Found it? Let us connect.',
-                style: TextStyle(color: AppColors.textSoft, fontSize: 15),
+                style: TextStyle(
+                  color: context.findItTextSoft,
+                  fontSize: 15,
+                ),
               ),
             ),
             const SizedBox(height: 32),
@@ -72,7 +75,7 @@ class _BouncingDotsState extends State<_BouncingDots>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, __) => Row(
+      builder: (_, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: List.generate(3, (i) {
           final p = ((_c.value - i * 0.15) % 1.0 + 1.0) % 1.0;
@@ -83,8 +86,8 @@ class _BouncingDotsState extends State<_BouncingDots>
               margin: const EdgeInsets.symmetric(horizontal: 4),
               width: 10,
               height: 10,
-              decoration: const BoxDecoration(
-                color: AppColors.navy,
+              decoration: BoxDecoration(
+                color: context.findItAccent,
                 shape: BoxShape.circle,
               ),
             ),

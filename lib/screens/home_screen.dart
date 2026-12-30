@@ -6,6 +6,7 @@ import 'report_item_screen.dart';
 import 'my_reports_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
+import '../theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,7 +20,6 @@ class _HomeScreenState extends State<HomeScreen> {
       TextEditingController();
 
   static const Color primaryColor = Color(0xFF3157D5);
-  static const Color textColor = Color(0xFF24345C);
 
   @override
   void dispose() {
@@ -84,17 +84,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
 
       // APP BAR
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.findItSurface,
         elevation: 0,
 
-        title: const Text(
+        title:         Text(
           'FindIT',
           style: TextStyle(
-            color: primaryColor,
+            color: context.findItAccent,
             fontSize: 25,
             fontWeight: FontWeight.bold,
           ),
@@ -104,9 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Notifications',
             onPressed: openNotifications,
-            icon: const Icon(
+            icon: Icon(
               Icons.notifications_outlined,
-              color: textColor,
+              color: context.findItText,
               size: 27,
             ),
           ),
@@ -127,22 +127,22 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 15),
 
             // WELCOME
-            const Text(
+            Text(
               'Welcome to FindIT! 👋',
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
-                color: textColor,
+                color: context.findItText,
               ),
             ),
 
             const SizedBox(height: 8),
 
-            const Text(
+            Text(
               'Lost something? Found something?',
               style: TextStyle(
                 fontSize: 15,
-                color: Colors.grey,
+                color: context.findItTextSoft,
               ),
             ),
 
@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
 
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.findItSurface,
 
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
@@ -180,12 +180,12 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 30),
 
             // ACTION SECTION
-            const Text(
+            Text(
               'What would you like to do?',
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
-                color: textColor,
+                color: context.findItText,
               ),
             ),
 
@@ -224,12 +224,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Explore Items',
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.bold,
-                    color: textColor,
+                    color: context.findItText,
                   ),
                 ),
 
@@ -274,12 +274,12 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 20),
 
             // HOW FINDIT WORKS
-            const Text(
+            Text(
               'How FindIT Works',
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
-                color: textColor,
+                color: context.findItText,
               ),
             ),
 
@@ -404,7 +404,6 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onTap,
   }) {
     return Card(
-      color: Colors.white,
       elevation: 0,
 
       margin: const EdgeInsets.only(bottom: 12),
@@ -433,10 +432,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
         trailing: onTap == null
             ? null
-            : const Icon(
+            : Icon(
                 Icons.arrow_forward_ios,
                 size: 15,
-                color: Colors.grey,
+                color: context.findItTextSoft,
               ),
       ),
     );

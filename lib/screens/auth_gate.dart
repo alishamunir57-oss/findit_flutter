@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
+import '../services/auth_service.dart';
 import 'login_screen.dart';
 import 'admin_dashboard_screen.dart';
 
@@ -16,8 +16,7 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: client.auth.onAuthStateChange,
       builder: (context, snapshot) {
-        final session =
-            snapshot.data?.session ?? client.auth.currentSession;
+        final session = snapshot.data?.session ?? client.auth.currentSession;
 
         if (snapshot.connectionState == ConnectionState.waiting &&
             session == null) {
@@ -37,15 +36,13 @@ class AuthGate extends StatelessWidget {
               .eq('id', session.user.id)
               .maybeSingle(),
           builder: (context, roleSnapshot) {
-            if (roleSnapshot.connectionState ==
-                ConnectionState.waiting) {
+            if (roleSnapshot.connectionState == ConnectionState.waiting) {
               return const Scaffold(
                 body: Center(child: CircularProgressIndicator()),
               );
             }
 
-            if (roleSnapshot.hasError ||
-                roleSnapshot.data == null) {
+            if (roleSnapshot.hasError || roleSnapshot.data == null) {
               return Scaffold(
                 body: Center(
                   child: Padding(
@@ -63,7 +60,7 @@ class AuthGate extends StatelessWidget {
                         const SizedBox(height: 12),
                         ElevatedButton(
                           onPressed: () async {
-                            await client.auth.signOut();
+                            await AuthService.logout();
                           },
                           child: const Text('Back to Login'),
                         ),
@@ -74,9 +71,7 @@ class AuthGate extends StatelessWidget {
               );
             }
 
-            final role = roleSnapshot.data!['role']
-                .toString()
-                .toLowerCase();
+            final role = roleSnapshot.data!['role'].toString().toLowerCase();
 
             if (role == 'admin') {
               return const AdminDashboardScreen();
@@ -87,9 +82,7 @@ class AuthGate extends StatelessWidget {
             }
 
             return Scaffold(
-              body: Center(
-                child: Text('Unknown account role: $role'),
-              ),
+              body: Center(child: Text('Unknown account role: $role')),
             );
           },
         );

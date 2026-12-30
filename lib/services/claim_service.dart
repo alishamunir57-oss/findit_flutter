@@ -7,9 +7,7 @@ class ClaimService {
   static final SupabaseClient _client =
       Supabase.instance.client;
 
-  // ==========================================
   // SUBMIT A CLAIM FOR A FOUND ITEM
-  // ==========================================
 
   static Future<void> submitClaim({
     required String itemId,
@@ -29,14 +27,12 @@ class ClaimService {
       throw Exception('Invalid item ID.');
     }
 
-    // Fetch item from Supabase
     final item = await _client
         .from('items')
-        .select('id, user_id, type, status')
+        .select('id, user_id, title, type, status')
         .eq('id', itemId)
         .single();
 
-    // Normalize database values
     final itemType = (item['type'] ?? '')
         .toString()
         .trim()
@@ -51,38 +47,24 @@ class ClaimService {
         .toString()
         .trim();
 
-    // Debug information
-    print('========== CLAIM VALIDATION ==========');
-    print('Item ID: ${item['id']}');
-    print('Item Type: [$itemType]');
-    print('Item Status: [$itemStatus]');
-    print('Owner ID: [$ownerId]');
-    print('Current User: [${user.id}]');
-    print('======================================');
-
-    // Check item type
     if (itemType != 'found') {
       throw Exception(
-        'You can only claim found items. '
-        'Database item type: "$itemType"',
+        'You can only claim found items.',
       );
     }
 
-    // Prevent claiming own item
     if (ownerId == user.id) {
       throw Exception(
         'You cannot claim an item you reported yourself.',
       );
     }
 
-    // Check item status
     if (itemStatus != 'active') {
       throw Exception(
         'This item is no longer available for claiming.',
       );
     }
 
-    // Check existing pending claim
     final existing = await _client
         .from('claims')
         .select('id')
@@ -96,7 +78,6 @@ class ClaimService {
       );
     }
 
-    // Insert claim into Supabase
     await _client.from('claims').insert({
       'item_id': itemId,
       'claimant_id': user.id,
@@ -104,12 +85,31 @@ class ClaimService {
       'status': 'pending',
     });
 
-    print('Claim submitted successfully!');
+    // Notify item owner.
+    // This requires a secure INSERT policy or database trigger.
+    try {
+      await _client.from('notifications').insert({
+        'user_id': ownerId,
+        'item_id': itemId,
+        'title': 'New Claim Received',
+        'message':
+            'Someone has submitted a claim for "${item['title']}". '
+            'Open Received Claims to review the request.',
+        'is_read': false,
+      });
+    } catch (e) {
+      // Claim is already saved. Do not report the claim
+      // submission as failed just because notification failed.
+      // The database notification trigger/policy must be fixed.
+      throw Exception(
+        'Your claim was submitted, but the owner notification '
+        'could not be created. Check Supabase notification '
+        'permissions. Details: $e',
+      );
+    }
   }
 
-  // ==========================================
   // GET CLAIMS SUBMITTED BY CURRENT USER
-  // ==========================================
 
   static Future<List<ClaimModel>> getMyClaims() async {
     final user = _client.auth.currentUser;
@@ -129,9 +129,7 @@ class ClaimService {
         .toList();
   }
 
-  // ==========================================
   // GET CLAIMS RECEIVED BY ITEM OWNER
-  // ==========================================
 
   static Future<List<Map<String, dynamic>>>
       getReceivedClaims() async {
@@ -188,9 +186,7 @@ class ClaimService {
     return result;
   }
 
-  // ==========================================
   // APPROVE OR REJECT A CLAIM
-  // ==========================================
 
   static Future<void> updateClaimStatus({
     required String claimId,
@@ -209,7 +205,6 @@ class ClaimService {
       throw Exception('Invalid claim status.');
     }
 
-    // Fetch claim
     final claim = await _client
         .from('claims')
         .select('id, item_id, claimant_id, status')
@@ -226,7 +221,6 @@ class ClaimService {
       );
     }
 
-    // Fetch associated item
     final item = await _client
         .from('items')
         .select('id, user_id, title, status')
@@ -239,8 +233,7 @@ class ClaimService {
       );
     }
 
-    final claimantId =
-        claim['claimant_id'].toString();
+    final claimantId = claim['claimant_id'].toString();
 
     if (claimantId == user.id) {
       throw Exception(
@@ -248,10 +241,18 @@ class ClaimService {
       );
     }
 
+    if (newStatus == 'approved' &&
+        (item['status'] ?? '').toString().toLowerCase() !=
+            'active') {
+      throw Exception(
+        'This item is no longer available.',
+      );
+    }
+
     final itemTitle =
         (item['title'] ?? 'your claimed item').toString();
 
-    // Save decision
+    // Save decision.
     final updated = await _client
         .from('claims')
         .update({'status': newStatus})
@@ -266,7 +267,7 @@ class ClaimService {
       );
     }
 
-    // Mark item as claimed after approval
+    // Mark item as claimed after approval.
     if (newStatus == 'approved') {
       await _client
           .from('items')
@@ -275,7 +276,6 @@ class ClaimService {
           .eq('user_id', user.id);
     }
 
-    // Prepare notification
     final notificationTitle =
         newStatus == 'approved'
             ? 'Claim approved'
@@ -284,13 +284,14 @@ class ClaimService {
     final notificationMessage =
         newStatus == 'approved'
             ? 'Your claim for "$itemTitle" has been approved. '
-                'Please contact the item owner to arrange collection.'
+                'You can now contact the item owner to arrange collection.'
             : 'Your claim for "$itemTitle" was not approved by the item owner.';
 
-    // Send notification
+    // Notify claimant.
     try {
       await _client.from('notifications').insert({
         'user_id': claimantId,
+        'item_id': claim['item_id'],
         'title': notificationTitle,
         'message': notificationMessage,
         'is_read': false,

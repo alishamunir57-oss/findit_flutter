@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import '../services/admin_service.dart';
+import '../theme/app_theme.dart';
 
 class AdminUsersScreen extends StatefulWidget {
   const AdminUsersScreen({super.key});
@@ -62,7 +63,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('User Management'),
         actions: [
@@ -94,7 +95,6 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               final role = user['role']?.toString() ?? 'student';
 
               return Card(
-                color: Colors.white,
                 child: ListTile(
                   leading: CircleAvatar(
                     child: Icon(

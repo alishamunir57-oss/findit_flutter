@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/item_model.dart';
 import '../services/item_service.dart';
 import '../services/image_upload_service.dart';
+import '../theme/app_theme.dart';
 import 'item_details_screen.dart';
 import 'edit_report_screen.dart';
 
@@ -200,7 +201,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
   }
 
-  Color statusColor(String status) {
+  Color statusColor(String status, BuildContext context) {
     switch (status.toLowerCase()) {
       case 'active':
         return Colors.blue;
@@ -209,24 +210,24 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
       case 'returned':
         return Colors.green;
       case 'closed':
-        return Colors.grey;
+        return context.findItTextSoft;
       default:
-        return Colors.black;
+        return context.findItText;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
 
       appBar: AppBar(
         title: const Text(
           'My Reports',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: primaryColor,
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItAccent,
         actions: [
           IconButton(
             onPressed: processing ? null : refreshReports,
@@ -249,9 +250,10 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                   child: ChoiceChip(
                     label: Text(type),
                     selected: selected,
-                    selectedColor: primaryColor,
+                    selectedColor: context.findItAccent,
                     labelStyle: TextStyle(
-                      color: selected ? Colors.white : Colors.black,
+                      color:
+                          selected ? Colors.white : context.findItTextSoft,
                     ),
                     onSelected: (_) {
                       setState(() => selectedType = type);
@@ -287,7 +289,10 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                             color: Colors.red,
                           ),
                           const SizedBox(height: 12),
-                          const Text('Unable to load reports.'),
+                          Text(
+                            'Unable to load reports.',
+                            style: TextStyle(color: context.findItText),
+                          ),
                           const SizedBox(height: 10),
                           Text('${snapshot.error}'),
                           ElevatedButton(
@@ -316,18 +321,21 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                     child: ListView(
                       physics:
                           const AlwaysScrollableScrollPhysics(),
-                      children: const [
+                      children: [
                         SizedBox(height: 120),
                         Icon(
                           Icons.assignment_outlined,
                           size: 65,
-                          color: Colors.grey,
+                          color: context.findItTextSoft,
                         ),
                         SizedBox(height: 15),
                         Center(
                           child: Text(
                             'You have no reports yet.',
-                            style: TextStyle(fontSize: 16),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: context.findItText,
+                            ),
                           ),
                         ),
                       ],
@@ -363,7 +371,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
         status == 'active' || status == 'claimed';
 
     return Card(
-      color: Colors.white,
+      color: context.findItSurface,
       margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -425,7 +433,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
             Text(
               statusLabel(item.status),
               style: TextStyle(
-                color: statusColor(item.status),
+                color: statusColor(item.status, context),
                 fontWeight: FontWeight.bold,
                 fontSize: 11,
               ),

@@ -1,3 +1,5 @@
+import 'user_display_profile_model.dart';
+
 class ItemModel {
   final String? id;
   final String userId;
@@ -10,6 +12,7 @@ class ItemModel {
   final DateTime itemDate;
   final String status;
   final DateTime? createdAt;
+  final UserDisplayProfileModel? ownerProfile;
 
   ItemModel({
     this.id,
@@ -23,7 +26,25 @@ class ItemModel {
     required this.itemDate,
     this.status = 'active',
     this.createdAt,
+    this.ownerProfile,
   });
+
+  ItemModel copyWith({UserDisplayProfileModel? ownerProfile}) {
+    return ItemModel(
+      id: id,
+      userId: userId,
+      title: title,
+      category: category,
+      type: type,
+      imageUrl: imageUrl,
+      location: location,
+      description: description,
+      itemDate: itemDate,
+      status: status,
+      createdAt: createdAt,
+      ownerProfile: ownerProfile ?? this.ownerProfile,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     return {

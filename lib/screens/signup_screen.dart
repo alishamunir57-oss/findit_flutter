@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/image_picker_service.dart';
+import '../theme/app_theme.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -17,10 +22,35 @@ class _SignupScreenState extends State<SignupScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  XFile? _profileImage;
+  Uint8List? _profileImageBytes;
 
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  Future<void> _pickProfileImage() async {
+    try {
+      final image = await ImagePickerService.pickFromGallery();
+      if (image == null) return;
+
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        throw ArgumentError('Choose an image smaller than 5 MB.');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _profileImage = image;
+        _profileImageBytes = bytes;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not select profile picture: $error')),
+      );
+    }
+  }
 
   Future<void> _signup() async {
     if (!_formKey.currentState!.validate()) return;
@@ -35,14 +65,50 @@ class _SignupScreenState extends State<SignupScreen> {
         password: _passwordController.text,
       );
 
+      String? profileImageMessage;
+      final image = _profileImage;
+      if (image != null) {
+        if (response.session != null) {
+          try {
+            await AuthService.updateProfileImage(image);
+            profileImageMessage = ' Profile picture uploaded.';
+          } catch (uploadError) {
+            try {
+              await AuthService.savePendingProfileImage(
+                email: _emailController.text,
+                image: image,
+              );
+              profileImageMessage =
+                  ' Your profile picture will upload after your first login.';
+            } catch (saveError) {
+              profileImageMessage =
+                  ' Profile picture could not be saved: $saveError';
+            }
+            debugPrint('Profile picture upload failed: $uploadError');
+          }
+        } else {
+          try {
+            await AuthService.savePendingProfileImage(
+              email: _emailController.text,
+              image: image,
+            );
+            profileImageMessage = ' Your profile picture will upload after email verification and your first login on this device.';
+          } catch (error) {
+            profileImageMessage =
+                ' Account created, but the profile picture could not be saved: $error';
+          }
+        }
+      }
+
       if (!mounted) return;
 
       final message = response.session == null
           ? 'Account created! Please check your email to verify it.'
           : 'Account created successfully!';
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$message${profileImageMessage ?? ''}')),
+      );
 
       if (response.session == null && response.user != null) {
         Navigator.pop(context);
@@ -72,10 +138,10 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('Create Account'),
-        backgroundColor: const Color(0xFFF7F7FB),
+        backgroundColor: context.findItBackground,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -91,12 +157,55 @@ class _SignupScreenState extends State<SignupScreen> {
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Create an account to report and find lost items.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: context.findItTextSoft),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 22),
+
+                Center(
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 48,
+                        backgroundColor: context.findItSurfaceSoft,
+                        backgroundImage: _profileImageBytes == null
+                            ? null
+                            : MemoryImage(_profileImageBytes!),
+                        child: _profileImageBytes == null
+                            ? Icon(
+                                Icons.person_outline,
+                                size: 48,
+                                color: context.findItAccent,
+                              )
+                            : null,
+                      ),
+                      TextButton.icon(
+                        onPressed: _isLoading ? null : _pickProfileImage,
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                        label: Text(
+                          _profileImage == null
+                              ? 'Add profile picture (optional)'
+                              : 'Change profile picture',
+                        ),
+                      ),
+                      if (_profileImage != null)
+                        TextButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _profileImage = null;
+                                    _profileImageBytes = null;
+                                  });
+                                },
+                          child: const Text('Remove picture'),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
 
                 TextFormField(
                   controller: _nameController,
@@ -209,7 +318,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 ElevatedButton(
                   onPressed: _isLoading ? null : _signup,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6750A4),
+                    backgroundColor: context.findItAccent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),

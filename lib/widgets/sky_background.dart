@@ -40,7 +40,9 @@ class _SkyBackgroundState extends State<SkyBackground>
       width: width,
       height: 36,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.75),
+        color: context.isFindItDark
+            ? const Color(0xFF26385D).withValues(alpha: 0.22)
+            : Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(40),
       ),
     );
@@ -48,19 +50,26 @@ class _SkyBackgroundState extends State<SkyBackground>
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColors = context.isFindItDark
+        ? const [
+            Color(0xFF05080F),
+            Color(0xFF09111F),
+            Color(0xFF111B2B),
+          ]
+        : const [
+            AppColors.skyTop,
+            AppColors.skyMid,
+            AppColors.skyBottom,
+          ];
     return Stack(
       fit: StackFit.expand,
       children: [
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                AppColors.skyTop,
-                AppColors.skyMid,
-                AppColors.skyBottom,
-              ],
+              colors: backgroundColors,
               stops: [0, 0.5, 1],
             ),
           ),
@@ -68,7 +77,7 @@ class _SkyBackgroundState extends State<SkyBackground>
         IgnorePointer(
           child: AnimatedBuilder(
             animation: _c,
-            builder: (_, __) {
+            builder: (_, _) {
               final t = Curves.easeInOut.transform(_c.value);
               return Stack(
                 children: [

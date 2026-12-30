@@ -43,7 +43,7 @@ class _FindItMascotState extends State<FindItMascot>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, __) {
+      builder: (_, _) {
         final t = _c.value;
         final dy = math.sin(t * 2 * math.pi) * widget.size * 0.09;
         final blink = (t > 0.90 && t < 0.95) ? 0.1 : 1.0;

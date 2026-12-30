@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import '../services/admin_service.dart';
+import '../theme/app_theme.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
@@ -79,7 +80,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
       appBar: AppBar(
         title: const Text('Complaint Management'),
         actions: [
@@ -110,7 +111,6 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               final report = reports[index];
 
               return Card(
-                color: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(

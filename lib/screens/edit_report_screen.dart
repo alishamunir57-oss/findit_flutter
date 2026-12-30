@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/item_model.dart';
 import '../services/item_service.dart';
 import '../services/image_upload_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/item_image_picker.dart';
 
 class EditReportScreen extends StatefulWidget {
@@ -160,12 +161,12 @@ class _EditReportScreenState extends State<EditReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: context.findItBackground,
 
       appBar: AppBar(
         title: const Text('Edit My Report'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF3157D5),
+        backgroundColor: context.findItSurface,
+        foregroundColor: context.findItAccent,
       ),
 
       body: SingleChildScrollView(
@@ -174,12 +175,12 @@ class _EditReportScreenState extends State<EditReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Update Item Information',
               style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF24345C),
+                color: context.findItText,
               ),
             ),
 
@@ -370,7 +371,7 @@ class _EditReportScreenState extends State<EditReportScreen> {
                   saving ? 'Saving...' : 'Save Changes',
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3157D5),
+                  backgroundColor: context.findItAccent,
                   foregroundColor: Colors.white,
                 ),
               ),
